@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manifest | Apostle Nimrod Pascal</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* CSS STYLES */
+        :root {
+            --primary-purple: #4B0082; /* Regal Purple */
+            --deep-purple: #2E004F;
+            --gold: #D4AF37;
+            --white: #FFFFFF;
+            --light-gray: #F4F4F4;
+            --text-dark: #1a1a1a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: var(--text-dark);
+            background-color: var(--white);
+        }
+
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Navigation */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 10%;
+            background: var(--white);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-purple);
+            letter-spacing: 2px;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+        }
+
+        .nav-links li a {
+            text-decoration: none;
+            color: var(--deep-purple);
+            margin-left: 2rem;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .nav-links li a:hover {
+            color: var(--gold);
+        }
+
+        /* Hero Section */
+        .hero {
+            height: 100vh;
+            background: linear-gradient(rgba(46, 0, 79, 0.75), rgba(46, 0, 79, 0.75)), 
+                        url('https://images.unsplash.com/photo-1515162305285-0293e4767cc2?auto=format&fit=crop&q=80');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: var(--white);
+            padding: 0 20px;
+        }
+
+        .hero-content h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            margin-bottom: 1.5rem;
+            letter-spacing: 1px;
+        }
+
+        .hero-content p {
+            font-size: 1.2rem;
+            max-width: 700px;
+            margin: 0 auto 2.5rem;
+            font-weight: 300;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: var(--gold);
+            color: var(--deep-purple);
+            padding: 1rem 2.5rem;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-right: 1rem;
+            transition: transform 0.2s, background 0.3s;
+            display: inline-block;
+        }
+
+        .btn-primary:hover {
+            background: #e5be47;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            border: 2px solid var(--white);
+            color: var(--white);
+            padding: 1rem 2.5rem;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: all 0.3s;
+            display: inline-block;
+        }
+
+        .btn-secondary:hover {
+            background: var(--white);
+            color: var(--deep-purple);
+        }
+
+        .btn-small {
+            background: var(--primary-purple);
+            color: white !important;
+            padding: 0.5rem 1.2rem;
+            border-radius: 4px;
+        }
+
+        /* Mission Section */
+        .mission-section {
+            padding: 6rem 10%;
+            text-align: center;
+            background: var(--white);
+        }
+
+        .mission-section h2 {
+            color: var(--primary-purple);
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .mission-text {
+            font-size: 1.6rem;
+            line-height: 1.8;
+            font-style: italic;
+            color: #555;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .highlight {
+            color: var(--primary-purple);
+            font-weight: 600;
+        }
+
+        /* Responsive Mobile Adjustments */
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .hero-content h1 { font-size: 2.8rem; }
+            .btn-primary { margin-right: 0; margin-bottom: 1rem; width: 80%; }
+            .btn-secondary { width: 80%; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar" id="mainNav">
+        <div class="logo">MANIFEST</div>
+        <ul class="nav-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#watch">Watch</a></li>
+            <li><a href="#give" class="btn-small">Give</a></li>
+        </ul>
+    </nav>
+
+    <header id="home" class="hero">
+        <div class="hero-content">
+            <h1>Making Christ Manifest</h1>
+            <p>Experience the power of proper enlightening through our global ministry led by <span style="color: var(--gold); font-weight: 600;">Apostle Nimrod Pascal</span>.</p>
+            <div class="hero-btns">
+                <a href="#watch" class="btn-primary">Watch Live</a>
+                <a href="#about" class="btn-secondary">Learn More</a>
+            </div>
+        </div>
+    </header>
+
+    <section id="about" class="mission-section">
+        <div class="container">
+            <h2>Our Global Mission</h2>
+            <p class="mission-text">
+                "To make Christ <span class="highlight">manifest</span> through proper enlightening."
+            </p>
+            <p style="margin-top: 2rem; color: #777; max-width: 700px; margin-left: auto; margin-right: auto;">
+                Whether physically in our sanctuary or joining us from across the globe, we are committed to unveiling the Word and transforming lives.
+            </p>
+        </div>
+    </section>
+
+    <footer style="padding: 3rem; text-align: center; background: var(--deep-purple); color: white;">
+        <p>&copy; 2026 Manifest Christian Community. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        // Smooth Scrolling for Navigation Links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    window.scrollTo({
+                        top: target.offsetTop - 70, // Adjust for fixed navbar height
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // Change Navbar appearance on Scroll
+        window.addEventListener('scroll', function() {
+            const nav = document.getElementById('mainNav');
+            if (window.scrollY > 100) {
+                nav.style.padding = '0.8rem 10%';
+                nav.style.background = 'rgba(255, 255, 255, 0.98)';
+                nav.style.boxShadow = '0 4px 15px rgba(0,0,0,0.1)';
+            } else {
+                nav.style.padding = '1.5rem 10%';
+                nav.style.background = 'white';
+                nav.style.boxShadow = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

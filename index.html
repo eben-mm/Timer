@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Time Display</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-color: #38bdf8;
+            --border-color: #334155;
+            --danger-color: #ef4444;
+        }
+
+        /* Theme Classes */
+        [data-theme="emerald"] { --bg-color: #022c22; --panel-bg: #064e3b; --text-main: #ecfdf5; --text-muted: #6ee7b7; --accent-color: #34d399; --border-color: #065f46; }
+        [data-theme="purple"] { --bg-color: #2e1065; --panel-bg: #4c1d95; --text-main: #f5f3ff; --text-muted: #c4b5fd; --accent-color: #a78bfa; --border-color: #5b21b6; }
+        [data-theme="rose"] { --bg-color: #4a044e; --panel-bg: #701a75; --text-main: #fce7f3; --text-muted: #f9a8d4; --accent-color: #fb7185; --border-color: #831843; }
+        [data-theme="amber"] { --bg-color: #422006; --panel-bg: #713f12; --text-main: #fffbeb; --text-muted: #fcd34d; --accent-color: #fbbf24; --border-color: #78350f; }
+        [data-theme="cyan"] { --bg-color: #083344; --panel-bg: #164e63; --text-main: #ecfeff; --text-muted: #67e8f9; --accent-color: #22d3ee; --border-color: #155e75; }
+        [data-theme="berry"] { --bg-color: #450a0a; --panel-bg: #7f1d1d; --text-main: #fef2f2; --text-muted: #fca5a5; --accent-color: #f43f5e; --border-color: #991b1b; }
+        [data-theme="slate"] { --bg-color: #1e293b; --panel-bg: #334155; --text-main: #f1f5f9; --text-muted: #cbd5e1; --accent-color: #94a3b8; --border-color: #475569; }
+        [data-theme="indigo"] { --bg-color: #1e1b4b; --panel-bg: #312e81; --text-main: #e0e7ff; --text-muted: #a5b4fc; --accent-color: #818cf8; --border-color: #3730a3; }
+        [data-theme="zinc"] { --bg-color: #18181b; --panel-bg: #27272a; --text-main: #fafafa; --text-muted: #a1a1aa; --accent-color: #d4d4d8; --border-color: #3f3f46; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        /* Background Image Layer */
+        #bg-image-layer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background-size: cover;
+            background-position: center;
+            z-index: -2;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+        }
+        
+        #bg-image-layer.active {
+            opacity: 1;
+            animation: breathe 60s infinite alternate ease-in-out;
+        }
+
+        @keyframes breathe {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.10); } 
+        }
+
+        /* Vignette Overlay */
+        #bg-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: -1;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0.85) 100%);
+            backdrop-filter: none;
+        }
+
+        /* Header */
+        header {
+            width: 100%;
+            height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        #realTimeClock {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: 2px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+
+        /* Room Input in Display */
+        #roomDisplayInput {
+            position: absolute;
+            right: 20px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            width: 120px;
+            text-align: right;
+        }
+
+        .sound-toggle {
+            position: absolute;
+            right: 20px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px);
+            border: 2px solid var(--danger-color);
+            color: var(--danger-color);
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 20;
+            display: none; 
+            margin-top: 40px; /* Push down below room input */
+        }
+        .sound-toggle:hover { background: var(--danger-color); color: white; }
+        .sound-toggle svg { width: 20px; height: 20px; fill: currentColor; }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            position: relative;
+            z-index: 5;
+        }
+
+        .timer-wrapper {
+            position: relative;
+            width: min(400px, 85vw);
+            height: min(400px, 85vw);
+        }
+
+        .timer-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .timer-circle-bg {
+            fill: none;
+            stroke: rgba(255,255,255,0.15);
+            stroke-width: 12;
+        }
+
+        .timer-circle-progress {
+            fill: none;
+            stroke: url(#gradient);
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 880; 
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease;
+            filter: drop-shadow(0 0 8px rgba(0,0,0,0.6));
+        }
+
+        .timer-circle-progress.blinking {
+            animation: blink-anim 1s infinite;
+        }
+
+        @keyframes blink-anim {
+            0% { opacity: 1; stroke: var(--danger-color); filter: drop-shadow(0 0 10px var(--danger-color)); }
+            50% { opacity: 0.2; stroke: var(--danger-color); filter: drop-shadow(0 0 5px var(--danger-color)); }
+            100% { opacity: 1; stroke: var(--danger-color); filter: drop-shadow(0 0 10px var(--danger-color)); }
+        }
+
+        .timer-circle-progress.critical {
+            stroke: var(--danger-color);
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            width: 100%;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.9);
+        }
+
+        .time-digits {
+            font-size: clamp(2rem, 8vw, 4rem);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+            line-height: 1;
+        }
+
+        .time-label {
+            font-size: clamp(0.8rem, 2vw, 1rem);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        footer {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border-color);
+            overflow: hidden;
+            white-space: nowrap;
+            padding: 1rem 0;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .marquee-content {
+            display: inline-block;
+            color: var(--accent-color);
+            font-size: clamp(1rem, 3vw, 1.5rem);
+            font-weight: 600;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            animation: scroll-left 20s linear infinite;
+            padding-left: 100%; 
+        }
+
+        @keyframes scroll-left {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-image-layer"></div>
+    <div id="bg-overlay"></div>
+
+    <header>
+        <div id="realTimeClock">12:00 PM</div>
+        <!-- Room Input for Display -->
+        <input type="text" id="roomDisplayInput" placeholder="Room Name" value="MainRoom">
+        
+        <button class="sound-toggle" id="soundBtn" title="Sound Disabled (Click to Enable)">
+            <svg id="icon-sound-off" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+        </button>
+    </header>
+
+    <main id="mainArea">
+        <div class="timer-wrapper">
+            <svg class="timer-svg" viewBox="0 0 300 300">
+                <defs>
+                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:var(--accent-color); stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:var(--text-main); stop-opacity:1" />
+                    </linearGradient>
+                </defs>
+                <circle class="timer-circle-bg" cx="150" cy="150" r="140"></circle>
+                <circle class="timer-circle-progress" id="progressRing" cx="150" cy="150" r="140"></circle>
+            </svg>
+            
+            <div class="timer-text">
+                <div class="time-digits" id="displayTime">00:00:00:00</div>
+                <div class="time-label">Please keep time</div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="marquee-content">
+            TIME is a gentle gift from  God--receive it with gratitude, use it with care, and let every moment become a blessing to yourself and to others.
+        </div>
+    </footer>
+
+    <script>
+        // --- FIREBASE CONFIGURATION ---
+        const firebaseConfig = {
+            // PASTE YOUR FIREBASE CONFIG HERE (Same as settings)
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        const displayTime = document.getElementById('displayTime');
+        const realTimeClock = document.getElementById('realTimeClock');
+        const progressRing = document.getElementById('progressRing');
+        const soundBtn = document.getElementById('soundBtn');
+        const mainArea = document.getElementById('mainArea');
+        const bgImageLayer = document.getElementById('bg-image-layer');
+        const roomInput = document.getElementById('roomDisplayInput');
+
+        let audioCtx = null;
+        let wakeLock = null;
+        let alarmTriggered = false;
+        let currentRoomRef = null;
+
+        const RADIUS = 140;
+        const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+        
+        progressRing.style.strokeDasharray = `${CIRCUMFERENCE} ${CIRCUMFERENCE}`;
+        progressRing.style.strokeDashoffset = 0;
+
+        let timerState = {
+            status: 'stopped',
+            endTime: 0,
+            remaining: 0,
+            totalDuration: 0,
+            theme: 'default',
+            soundEnabled: true,
+            bgImage: '' 
+        };
+
+        // --- AUDIO & SETUP ---
+        function createAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+        }
+        createAudioContext();
+
+        function unlockAudio() {
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                unlockAudio();
+                if (wakeLock !== null) requestWakeLock();
+            }
+        });
+        document.body.addEventListener('click', unlockAudio);
+        document.body.addEventListener('touchstart', unlockAudio);
+
+        // --- ROOM LOGIC ---
+        function connectToRoom() {
+            const roomName = roomInput.value.trim() || 'default';
+            
+            // Clean up old listener
+            if (currentRoomRef) {
+                currentRoomRef.off();
+            }
+
+            // Create new ref
+            currentRoomRef = db.ref('rooms/' + roomName);
+
+            // Listen for updates
+            currentRoomRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    timerState = { ...timerState, ...data };
+                    applyTheme(timerState.theme);
+                    applyBackground(timerState.bgImage);
+                    updateSoundButtonVisibility();
+                }
+            });
+        }
+
+        // Reload page if room name changes (simplest way to handle reconnection)
+        roomInput.addEventListener('change', () => {
+            // Save new room name to local storage so it persists
+            localStorage.setItem('saved_room_name', roomInput.value);
+            location.reload(); 
+        });
+
+        function loadSavedRoom() {
+            const savedRoom = localStorage.getItem('saved_room_name');
+            if (savedRoom) {
+                roomInput.value = savedRoom;
+            }
+            connectToRoom();
+        }
+
+        function applyTheme(themeName) {
+            document.body.setAttribute('data-theme', themeName);
+        }
+
+        function applyBackground(url) {
+            if (url && url.length > 0) {
+                bgImageLayer.style.backgroundImage = `url('${url}')`;
+                bgImageLayer.classList.add('active');
+            } else {
+                bgImageLayer.classList.remove('active');
+                setTimeout(() => {
+                    bgImageLayer.style.backgroundImage = '';
+                }, 1500);
+            }
+        }
+
+        function formatTime(ms) {
+            if (ms < 0) ms = 0;
+            const hrs = Math.floor(ms / (1000 * 60 * 60));
+            const mins = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+            const secs = Math.floor((ms % (1000 * 60)) / 1000);
+            const milis = Math.floor((ms % 1000) / 10);
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}:${String(milis).padStart(2, '0')}`;
+        }
+
+        function updateRealTimeClock() {
+            const now = new Date();
+            let hours = now.getHours();
+            const minutes = now.getMinutes();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            const strTime = `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')} ${ampm}`;
+            realTimeClock.textContent = strTime;
+        }
+
+        function setProgress(percent) {
+            const offset = CIRCUMFERENCE - (percent / 100) * CIRCUMFERENCE;
+            progressRing.style.strokeDashoffset = offset;
+        }
+
+        function checkWarnings(ms) {
+            progressRing.classList.remove('critical', 'blinking');
+            if (ms <= 300000) progressRing.classList.add('blinking');
+            else if (ms <= 600000) progressRing.classList.add('critical');
+        }
+
+        function play3SecondAlarm() {
+            if (!timerState.soundEnabled) return;
+            unlockAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().then(() => { _scheduleBeeps(); }).catch(() => {});
+            } else {
+                _scheduleBeeps();
+            }
+        }
+
+        function _scheduleBeeps() {
+            for (let i = 0; i < 3; i++) {
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                osc.type = 'square';
+                osc.frequency.value = 880;
+                const startTime = audioCtx.currentTime + i; 
+                const duration = 0.4;
+                gainNode.gain.setValueAtTime(0, startTime);
+                gainNode.gain.linearRampToValueAtTime(0.5, startTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+                osc.start(startTime);
+                osc.stop(startTime + duration);
+            }
+        }
+
+        function updateSoundButtonVisibility() {
+            if (!timerState.soundEnabled) {
+                soundBtn.style.display = 'block';
+            } else {
+                soundBtn.style.display = 'none';
+            }
+        }
+
+        soundBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            unlockAudio();
+            timerState.soundEnabled = true;
+            updateSoundButtonVisibility();
+        });
+
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator && timerState.status === 'running') {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (err) { console.log(err); }
+        }
+
+        mainArea.addEventListener('dblclick', () => {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch((e) => {});
+            else document.exitFullscreen();
+        });
+
+        function updateLoop() {
+            updateRealTimeClock();
+
+            let timeLeft = 0;
+
+            if (timerState.status === 'running') {
+                const now = Date.now();
+                timeLeft = timerState.endTime - now;
+                
+                if (timeLeft <= 0) {
+                    if (!alarmTriggered && timeLeft > -500) {
+                        play3SecondAlarm();
+                        alarmTriggered = true;
+                    }
+                    timeLeft = 0; 
+                }
+            } else if (timerState.status === 'paused') {
+                timeLeft = timerState.remaining;
+            } else {
+                timeLeft = timerState.totalDuration; 
+                alarmTriggered = false;
+            }
+
+            displayTime.textContent = formatTime(timeLeft);
+            document.title = `${formatTime(timeLeft)} - Timer`;
+            
+            if (timerState.totalDuration > 0) {
+                const percentage = (timeLeft / timerState.totalDuration) * 100;
+                setProgress(percentage);
+                checkWarnings(timeLeft);
+            }
+
+            requestAnimationFrame(updateLoop);
+        }
+
+        // Initialize
+        loadSavedRoom();
+        requestWakeLock();
+        requestAnimationFrame(updateLoop);
+
+    </script>
+</body>
+</html>

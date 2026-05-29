@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Timer Controls</title>
+    <!-- 1. Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-color: #38bdf8;
+            --border-color: #334155;
+            --danger-color: #ef4444;
+            --success-color: #22c55e;
+        }
+
+        /* Theme Classes */
+        [data-theme="emerald"] { --bg-color: #022c22; --panel-bg: #064e3b; --text-main: #ecfdf5; --text-muted: #6ee7b7; --accent-color: #34d399; --border-color: #065f46; }
+        [data-theme="purple"] { --bg-color: #2e1065; --panel-bg: #4c1d95; --text-main: #f5f3ff; --text-muted: #c4b5fd; --accent-color: #a78bfa; --border-color: #5b21b6; }
+        [data-theme="rose"] { --bg-color: #4a044e; --panel-bg: #701a75; --text-main: #fce7f3; --text-muted: #f9a8d4; --accent-color: #fb7185; --border-color: #831843; }
+        [data-theme="amber"] { --bg-color: #422006; --panel-bg: #713f12; --text-main: #fffbeb; --text-muted: #fcd34d; --accent-color: #fbbf24; --border-color: #78350f; }
+        [data-theme="cyan"] { --bg-color: #083344; --panel-bg: #164e63; --text-main: #ecfeff; --text-muted: #67e8f9; --accent-color: #22d3ee; --border-color: #155e75; }
+        [data-theme="berry"] { --bg-color: #450a0a; --panel-bg: #7f1d1d; --text-main: #fef2f2; --text-muted: #fca5a5; --accent-color: #f43f5e; --border-color: #991b1b; }
+        [data-theme="slate"] { --bg-color: #1e293b; --panel-bg: #334155; --text-main: #f1f5f9; --text-muted: #cbd5e1; --accent-color: #94a3b8; --border-color: #475569; }
+        [data-theme="indigo"] { --bg-color: #1e1b4b; --panel-bg: #312e81; --text-main: #e0e7ff; --text-muted: #a5b4fc; --accent-color: #818cf8; --border-color: #3730a3; }
+        [data-theme="zinc"] { --bg-color: #18181b; --panel-bg: #27272a; --text-main: #fafafa; --text-muted: #a1a1aa; --accent-color: #d4d4d8; --border-color: #3f3f46; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        h1 { margin-bottom: 2rem; font-weight: 300; letter-spacing: 1px; }
+
+        /* ROOM SELECTOR STYLE */
+        .room-selector {
+            background: var(--panel-bg);
+            border: 1px solid var(--accent-color);
+            padding: 1rem;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+        }
+        .room-selector input {
+            flex: 1;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+        .room-selector input:focus { border-color: var(--accent-color); }
+        .status-dot {
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            background-color: #ef4444; /* Red = Disconnected */
+            box-shadow: 0 0 5px #ef4444;
+            transition: background-color 0.3s;
+        }
+        .status-dot.connected { background-color: #22c55e; box-shadow: 0 0 5px #22c55e; } /* Green = Connected */
+
+        .settings-card {
+            background: var(--panel-bg);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--border-color);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 1rem;
+            justify-content: center;
+        }
+
+        .input-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+
+        .input-wrapper label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .time-input {
+            width: 100%;
+            max-width: 80px;
+            background: var(--bg-color);
+            border: 2px solid var(--border-color);
+            color: var(--text-main);
+            padding: 15px 5px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            outline: none;
+        }
+
+        .time-input:focus { border-color: var(--accent-color); }
+        .time-input::-webkit-outer-spin-button,
+        .time-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        .presets {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .chip:hover {
+            background: var(--accent-color);
+            color: #000;
+            border-color: var(--accent-color);
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 1.5rem;
+        }
+
+        .full-width { grid-column: span 2; }
+
+        .btn {
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        .btn-start { background-color: var(--accent-color); color: #000; }
+        .btn-pause { background-color: #f59e0b; color: #000; }
+        .btn-resume { background-color: var(--success-color); color: #000; }
+        .btn-reset { background-color: transparent; border: 2px solid var(--danger-color); color: var(--danger-color); }
+        .btn-theme { background-color: transparent; border: 2px solid var(--border-color); color: var(--text-muted); font-size: 0.85rem;}
+        .btn-theme:hover { border-color: var(--accent-color); color: var(--text-main); }
+        .btn-bg { background-color: transparent; border: 2px solid var(--border-color); color: var(--text-muted); font-size: 0.85rem;}
+        .btn-bg:hover { border-color: var(--accent-color); color: var(--text-main); }
+
+        /* Grids */
+        #themeGrid, #bgGrid {
+            display: none; 
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        #themeGrid.visible, #bgGrid.visible { display: grid; }
+
+        .theme-option, .bg-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .bg-option { border-radius: 8px; }
+
+        .theme-option:hover, .bg-option:hover { transform: scale(1.1); }
+
+        .theme-option.active, .bg-option.active {
+            border-color: var(--text-main);
+            box-shadow: 0 0 0 2px var(--bg-color), 0 0 0 4px var(--accent-color);
+        }
+
+        .status-indicator {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 1rem;
+            font-style: italic;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 1rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--border-color);
+            transition: .4s;
+            border-radius: 22px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--success-color); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        @media (max-width: 400px) {
+            .input-group { flex-direction: column; gap: 10px; }
+            .time-input { max-width: 100%; padding: 12px; }
+            .input-wrapper { flex-direction: row; justify-content: space-between; width: 100%; max-width: 250px; margin: 0 auto;}
+            #bgGrid { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>CONTROLS</h1>
+
+    <!-- ROOM SELECTOR (New Feature) -->
+    <div class="room-selector">
+        <input type="text" id="roomNameInput" placeholder="Enter Room Name (e.g. Sanctuary)" value="MainRoom">
+        <div id="connectionStatus" class="status-dot" title="Connection Status"></div>
+    </div>
+
+    <div class="settings-card">
+        <div class="input-group">
+            <div class="input-wrapper">
+                <label>Hours</label>
+                <input type="number" id="h" class="time-input" min="0" value="0">
+            </div>
+            <div class="input-wrapper">
+                <label>Minutes</label>
+                <input type="number" id="m" class="time-input" min="0" value="10">
+            </div>
+            <div class="input-wrapper">
+                <label>Seconds</label>
+                <input type="number" id="s" class="time-input" min="0" value="0">
+            </div>
+        </div>
+
+        <div class="presets">
+            <div class="chip" onclick="setPreset(0, 1, 0)">1 min</div>
+            <div class="chip" onclick="setPreset(0, 5, 0)">5 min</div>
+            <div class="chip" onclick="setPreset(0, 10, 0)">10 min</div>
+            <div class="chip" onclick="setPreset(0, 25, 0)">25 min</div>
+        </div>
+
+        <div class="btn-grid">
+            <button class="btn btn-start full-width" id="startBtn">Start Timer</button>
+            <button class="btn btn-pause full-width" id="pauseResumeBtn" style="display:none;">Pause</button>
+            
+            <button class="btn btn-reset full-width" id="resetBtn">Reset</button>
+            <button class="btn btn-theme full-width" id="toggleThemeBtn">Select Theme</button>
+        </div>
+
+        <!-- Theme Grid -->
+        <div id="themeGrid"></div>
+
+        <!-- Background Grid -->
+        <button class="btn btn-bg full-width" id="toggleBgBtn">Select Background</button>
+        <div id="bgGrid"></div>
+
+        <div class="toggle-container">
+            <span>Sound Alarm</span>
+            <label class="switch">
+                <input type="checkbox" id="soundToggle" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="status-indicator" id="statusText">Ready to start</div>
+    </div>
+
+    <script>
+        // --- FIREBASE CONFIGURATION ---
+        // PASTE YOUR FIREBASE CONFIG HERE
+        const firebaseConfig = {
+            // apiKey: "AIzaSy...",
+            // authDomain: "...",
+            // databaseURL: "...",
+            // projectId: "...",
+            // storageBucket: "...",
+            // messagingSenderId: "...",
+            // appId: "..."
+        };
+
+        // Initialize Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        // --- STATE & DOM ---
+        const elH = document.getElementById('h');
+        const elM = document.getElementById('m');
+        const elS = document.getElementById('s');
+        const btnStart = document.getElementById('startBtn');
+        const btnPauseResume = document.getElementById('pauseResumeBtn');
+        const btnReset = document.getElementById('resetBtn');
+        const btnToggleTheme = document.getElementById('toggleThemeBtn');
+        const btnToggleBg = document.getElementById('toggleBgBtn');
+        const themeGrid = document.getElementById('themeGrid');
+        const bgGrid = document.getElementById('bgGrid');
+        const statusText = document.getElementById('statusText');
+        const soundToggle = document.getElementById('soundToggle');
+        const roomInput = document.getElementById('roomNameInput');
+        const connectionDot = document.getElementById('connectionStatus');
+
+        // 10 Color Themes
+        const themes = [
+            { id: 'default', name: 'Blue', color: '#38bdf8' },
+            { id: 'emerald', name: 'Emerald', color: '#34d399' },
+            { id: 'purple', name: 'Purple', color: '#a78bfa' },
+            { id: 'rose', name: 'Rose', color: '#fb7185' },
+            { id: 'amber', name: 'Amber', color: '#fbbf24' },
+            { id: 'cyan', name: 'Cyan', color: '#22d3ee' },
+            { id: 'berry', name: 'Berry', color: '#f43f5e' },
+            { id: 'slate', name: 'Slate', color: '#94a3b8' },
+            { id: 'indigo', name: 'Indigo', color: '#818cf8' },
+            { id: 'zinc', name: 'Zinc', color: '#d4d4d8' }
+        ];
+
+        // 12 LOCAL Images
+        const backgrounds = [
+            { id: 'bg1', name: 'Raised Hands', url: 'images/are-raised-hands.jpg' }, 
+            { id: 'bg2', name: 'Bible', url: 'images/bible.jpg' }, 
+            { id: 'bg3', name: 'Cross', url: 'images/cross.jpg' }, 
+            { id: 'bg4', name: 'Dove', url: 'images/dove.jpg' }, 
+            { id: 'bg5', name: 'Empty Tomb', url: 'images/empty-tomb.jpg' }, 
+            { id: 'bg6', name: 'Praying Hands', url: 'images/hands-in-prayer.jpg' }, 
+            { id: 'bg7', name: 'Lion', url: 'images/lion.jpg' }, 
+            { id: 'bg8', name: 'Pray', url: 'images/pray.jpg' }, 
+            { id: 'bg9', name: 'Stairway', url: 'images/stairway.jpg' }, 
+            { id: 'bg10', name: 'Sunrise', url: 'images/sunrise.jpg' },
+            { id: 'bg11', name: 'Worship', url: 'images/worship.jpg' },
+            { id: 'bg12', name: 'Water', url: 'images/water.jpg' }
+        ];
+
+        // Default State
+        let state = {
+            status: 'stopped',
+            endTime: 0,
+            remaining: 0,
+            totalDuration: 0,
+            theme: 'default',
+            soundEnabled: true,
+            bgImage: ''
+        };
+
+        let currentRoomRef = null;
+        let isConnected = false;
+
+        // --- ROOM LOGIC ---
+        function getRoomRef() {
+            const roomName = roomInput.value.trim() || 'default';
+            // Logic: rooms/{roomName}/state
+            return db.ref('rooms/' + roomName);
+        }
+
+        function connectToRoom() {
+            const oldRef = currentRoomRef;
+            currentRoomRef = getRoomRef();
+            
+            // Save current local state to the new room immediately to sync display
+            currentRoomRef.set(state);
+            
+            connectionDot.classList.add('connected');
+            isConnected = true;
+        }
+
+        // Listen for changes in the current room
+        function listenToRoom() {
+            if (currentRoomRef) {
+                currentRoomRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        state = { ...state, ...data };
+                        updateUIFromState();
+                    }
+                });
+            }
+        }
+
+        // Initialize
+        function init() {
+            connectToRoom();
+            listenToRoom();
+            
+            // Reconnect if room name changes
+            roomInput.addEventListener('change', () => {
+                // If we had an old ref, turn off its listener
+                // (Simple reload is easiest for this demo to clear listeners)
+                location.reload(); 
+            });
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderThemeGrid() {
+            themeGrid.innerHTML = '';
+            themes.forEach(theme => {
+                const div = document.createElement('div');
+                div.className = `theme-option ${state.theme === theme.id ? 'active' : ''}`;
+                div.style.backgroundColor = theme.color;
+                div.title = theme.name;
+                div.onclick = () => {
+                    state.theme = theme.id;
+                    saveState();
+                    updateUIFromState();
+                    renderThemeGrid();
+                };
+                themeGrid.appendChild(div);
+            });
+        }
+
+        function renderBgGrid() {
+            bgGrid.innerHTML = '';
+            backgrounds.forEach(bg => {
+                const div = document.createElement('div');
+                div.className = `bg-option ${state.bgImage === bg.url ? 'active' : ''}`;
+                div.style.backgroundImage = `url('${bg.url}')`;
+                div.title = bg.name;
+                div.onclick = () => {
+                    state.bgImage = bg.url;
+                    saveState();
+                    updateUIFromState();
+                    renderBgGrid();
+                };
+                bgGrid.appendChild(div);
+            });
+        }
+
+        // --- STATE MANAGEMENT ---
+        function saveState() {
+            if (currentRoomRef && isConnected) {
+                currentRoomRef.set(state);
+            }
+            // Still save to localstorage for persistence on refresh
+            localStorage.setItem('multi_timer_local', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const stored = localStorage.getItem('multi_timer_local');
+            if (stored) {
+                const parsed = JSON.parse(stored);
+                state = { ...state, ...parsed };
+                // Sync to Firebase immediately
+                saveState();
+            }
+            updateUIFromState();
+        }
+
+        function updateUIFromState() {
+            document.body.setAttribute('data-theme', state.theme);
+            renderThemeGrid();
+            renderBgGrid();
+            soundToggle.checked = state.soundEnabled;
+
+            if (state.status === 'running') {
+                btnStart.style.display = 'none';
+                btnPauseResume.style.display = 'inline-block';
+                btnPauseResume.textContent = 'Pause';
+                btnPauseResume.className = 'btn btn-pause full-width'; 
+                statusText.textContent = "Timer is running...";
+                statusText.style.color = 'var(--success-color)';
+                [elH, elM, elS].forEach(el => el.disabled = true);
+            } else if (state.status === 'paused') {
+                btnStart.style.display = 'none';
+                btnPauseResume.style.display = 'inline-block';
+                btnPauseResume.textContent = 'Resume';
+                btnPauseResume.className = 'btn btn-resume full-width'; 
+                statusText.textContent = "Timer is paused.";
+                statusText.style.color = '#f59e0b';
+            } else {
+                btnStart.style.display = 'inline-block';
+                btnPauseResume.style.display = 'none';
+                statusText.textContent = "Ready to start";
+                statusText.style.color = 'var(--text-muted)';
+                [elH, elM, elS].forEach(el => el.disabled = false);
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        window.setPreset = function(h, m, s) {
+            if (state.status === 'running') return; 
+            elH.value = h;
+            elM.value = m;
+            elS.value = s;
+        };
+
+        btnStart.addEventListener('click', () => {
+            if (state.status === 'stopped') {
+                const h = parseInt(elH.value) || 0;
+                const m = parseInt(elM.value) || 0;
+                const s = parseInt(elS.value) || 0;
+                const totalMs = (h * 3600000) + (m * 60000) + (s * 1000);
+                if (totalMs <= 0) {
+                    statusText.textContent = "Please enter a time!";
+                    return;
+                }
+                state.totalDuration = totalMs;
+                state.remaining = totalMs;
+                state.endTime = Date.now() + totalMs;
+            } else {
+                state.endTime = Date.now() + state.remaining;
+            }
+            state.status = 'running';
+            saveState();
+            updateUIFromState();
+        });
+
+        btnPauseResume.addEventListener('click', () => {
+            if (state.status === 'running') {
+                state.remaining = state.endTime - Date.now();
+                state.status = 'paused';
+            } else if (state.status === 'paused') {
+                state.endTime = Date.now() + state.remaining;
+                state.status = 'running';
+            }
+            saveState();
+            updateUIFromState();
+        });
+
+        btnReset.addEventListener('click', () => {
+            state.status = 'stopped';
+            state.remaining = 0;
+            state.endTime = 0;
+            state.totalDuration = 0;
+            saveState();
+            updateUIFromState();
+        });
+
+        btnToggleTheme.addEventListener('click', () => {
+            themeGrid.classList.toggle('visible');
+            bgGrid.classList.remove('visible');
+        });
+
+        btnToggleBg.addEventListener('click', () => {
+            bgGrid.classList.toggle('visible');
+            themeGrid.classList.remove('visible');
+        });
+
+        soundToggle.addEventListener('change', (e) => {
+            state.soundEnabled = e.target.checked;
+            saveState();
+            updateUIFromState();
+        });
+
+        // Start App
+        loadState();
+        init();
+
+    </script>
+</body>
+</html>
